@@ -4,6 +4,7 @@ import { computerName } from "../shared/computer";
 import { DavError, errMsg } from "../shared/dav";
 import { CmdResult, DeferredRestore } from "../shared/settings";
 import { CONTROL, Entry, parentOf } from "../shared/vaultfiles";
+import { focusStamp, machineVaults, touchFocus } from "./machine";
 
 /**
  * VPS-side control, pull-based. Everything lives in the `_control/` folder on the
@@ -14,7 +15,8 @@ import { CONTROL, Entry, parentOf } from "../shared/vaultfiles";
  *                  private folder's encryption on or off)
  *   commands.json  [{ id, cmd, paths? }]  executed once each (ids are remembered)
  *   status.json    written by the plugin after every reconcile and on a failure:
- *                  version, health, last run, command results, encryption
+ *                  version, health, last run, command results, encryption, and since 1.9.3
+ *                  the machine's other vaults and whether this vault's window is in front
  *   passphrase.json written by the plugin once paired: a copy of the vault passphrase, for
  *                  the day it is forgotten (`vlb passphrase` shows it). Sent after the
  *                  passphrase is set, changed or typed to unlock; never kept on disk here.
@@ -78,11 +80,18 @@ export class Control {
 	/** `at` is when this was written; `lastError` is null while the backup is healthy. */
 	async writeStatus(): Promise<void> {
 		const s = this.owner.settings;
+		const focused = this.owner.lockScreen.focusedNow();
+		if (focused) touchFocus();
 		const body = {
 			at: new Date().toISOString(),
 			version: this.owner.manifest.version,
 			computer: computerName(),
 			locked: this.owner.lockScreen.locked,
+			// Every vault on this machine, and whether this one's window is in front (1.9.3,
+			// machine.ts). Both fail soft — null or a missing stamp, never a missing report.
+			vaults: await machineVaults(this.owner.app),
+			focus: focused,
+			lastFocusAt: focusStamp(),
 			lastReconcile: this.lastReconcile,
 			lastError: this.backup.lastError || this.configError || null,
 			configError: this.configError || null,

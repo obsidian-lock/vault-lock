@@ -489,6 +489,36 @@ block other | grep -qF "encryption: OFF (vlb encrypt on turns it on), 0 files en
 mv "$tmp/pub-t-away" "$PUB_T"
 ok "status: no key (published or not), key not saved, mismatch, off"
 
+# The vaults lines (1.9.3): every vault the machine's Obsidian knows, which one it considers
+# open, when each was last used, which is the backed-up one, and this vault's window. A plugin
+# that reports none of it (older than 1.9.3) prints nothing, and an unreadable registry says so.
+cat > "$ST_T" <<'EOF'
+{"at": "2026-12-02T12:00:00.000Z", "version": "1.9.3", "lastError": null,
+ "vaults": {"at": "2026-12-02T12:00:00.000Z", "list": [
+  {"name": "Vault", "path": "D:\\Obsidian\\Vault", "ts": 1795000000000, "open": true, "this": true,
+   "lastUsed": "2026-11-05T12:00:00.000Z", "exists": true},
+  {"name": "Journal", "path": "D:\\Journal", "ts": 1794000000000, "lastUsed": "2026-11-01T10:00:00.000Z"},
+  {"name": "Gone", "path": "E:\\Gone", "ts": 1793000000000, "exists": false}]},
+ "focus": false, "lastFocusAt": "2026-11-05T11:00:00.000Z"}
+EOF
+vlb status > "$tmp/status" || { cat "$tmp/status"; fail "status failed"; }
+block test | grep -qF "vaults on this computer: Vault [the backed-up one] (D:\Obsidian\Vault): open, used" || { cat "$tmp/status"; fail "status: no vaults line for the backed-up vault"; }
+block test | grep -qE "open, used [0-9]+ (min|h|d) ago; Journal \(D:.Journal\): used [0-9]+ (min|h|d) ago; Gone \(E:.Gone\): missing" \
+	|| { cat "$tmp/status"; fail "status: the vaults line does not list the others"; }
+block test | grep -qE "this vault's window: last focused [0-9]+ (min|h|d) ago" || { cat "$tmp/status"; fail "status: no window line"; }
+! block other | grep -q "vaults on this computer" || { cat "$tmp/status"; fail "status: a vaults line for a plugin older than 1.9.3"; }
+! block newpc | grep -q "vaults on this computer" || { cat "$tmp/status"; fail "status: a vaults line for a computer that never checked in"; }
+python3 - "$ST_T" <<'PY'
+import json, sys
+s = json.load(open(sys.argv[1]))
+s["vaults"], s["focus"], s["lastFocusAt"] = None, True, None
+json.dump(s, open(sys.argv[1], "w"))
+PY
+vlb status > "$tmp/status" || { cat "$tmp/status"; fail "status failed"; }
+block test | grep -qF "vaults on this computer: not reported (its vault list could not be read)" || { cat "$tmp/status"; fail "status: no 'not reported' line"; }
+block test | grep -qF "this vault's window: focused now" || { cat "$tmp/status"; fail "status: no 'focused now' line"; }
+ok "status: the vaults and window lines; nothing for a plugin that reports none of it"
+
 # vlb vaultkey
 enc_fixture "$ST_T" '{}'
 vlb vaultkey test > "$tmp/vk" || { cat "$tmp/vk"; fail "vaultkey test failed"; }

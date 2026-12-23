@@ -7,3 +7,4 @@ export { cmpVersion } from "../shared/version";
 export * from "../shared/vlenc";
 export { MIN_APP_VERSION } from "../shared/constants";
 export { maximizeOnce, MAXIMIZE_TRIES } from "../app/window";
+export { vaultEntries, vaultName, sameVaultPath, readMachineVaults, defaultRegistryDir, REGISTRY_MAX, VAULTS_MAX } from "../app/machine";

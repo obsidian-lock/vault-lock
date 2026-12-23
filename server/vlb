@@ -685,6 +685,23 @@ def short_time(ts):
     return ts[:19] + "Z" if len(ts) > 20 else ts
 
 
+def ago(ts):
+    """'17 min ago', '3 h ago', '2 d ago': how long before now an ISO time was ('?' when it is
+    not one)."""
+    try:
+        t = datetime.datetime.strptime(str(ts)[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=datetime.timezone.utc)
+    except ValueError:
+        return "?"
+    secs = max(0.0, (datetime.datetime.now(datetime.timezone.utc) - t).total_seconds())
+    if secs < 90:
+        return "just now"
+    if secs < 55 * 60:
+        return f"{round(secs / 60)} min ago"
+    if secs < 22 * 3600:
+        return f"{round(secs / 3600)} h ago"
+    return f"{round(secs / 86400)} d ago"
+
+
 def address_line(ips):
     if not ips:
         return "    address: not seen yet (it has not connected with its own login)"
@@ -717,6 +734,48 @@ def health_line(s):
     if skipped:
         line += f", {len(skipped)} file(s) over 100 MB skipped"
     return line
+
+
+def vaults_line(s):
+    """The vaults on this computer (1.9.3 and later). Obsidian's own registry, which lives
+    outside the vaults, says what else exists on the machine; the report also says which
+    vault it considers open, when each was last used, which folder is the backed-up one, and
+    when this vault's window was last in front. A plugin older than 1.9.3 reports none of
+    that, so it prints nothing; one that could not read its registry says so."""
+    if not s or "vaults" not in s:
+        return []
+    lines = []
+    v = s.get("vaults")
+    if v is None:
+        lines.append("    vaults on this computer: not reported (its vault list could not be read)")
+    else:
+        lst = v.get("list") if isinstance(v, dict) else None
+        if not isinstance(lst, list):
+            lines.append("    vaults on this computer: (not understood)")
+        else:
+            parts = []
+            for e in lst:
+                if not isinstance(e, dict):
+                    continue
+                name = str(e.get("name") or "?") + (" [the backed-up one]" if e.get("this") else "")
+                marks = []
+                if e.get("open"):
+                    marks.append("open")
+                if e.get("lastUsed"):
+                    marks.append("used " + ago(e.get("lastUsed")))
+                if e.get("exists") is False:
+                    marks.append("missing")
+                p = str(e.get("path") or "")
+                parts.append(f"{name} ({p}): " + (", ".join(marks) if marks else "not used"))
+            lines.append("    vaults on this computer: " + ("; ".join(parts) if parts else "none listed"))
+    focus, last = s.get("focus"), s.get("lastFocusAt")
+    if focus is True:
+        lines.append("    this vault's window: focused now")
+    elif last:
+        lines.append(f"    this vault's window: last focused {ago(last)}")
+    elif focus is False:
+        lines.append("    this vault's window: not in front yet this run")
+    return lines
 
 
 # ---- plugin code in vlb status -------------------------------------------------------
@@ -927,7 +986,8 @@ def cmd_status(state):
         print(f"    folder data/devices/{d['folder']} ({human(folder_size(d['folder']))})  paired {d['pairedAt']}")
         print(address_line(d.get("ips") or {}))
         s = last_seen(d["folder"])
-        for line in (lines_of("last check-in", health_line, s) + lines_of("plugin code", code_lines, s)
+        for line in (lines_of("last check-in", health_line, s) + lines_of("vaults", vaults_line, s)
+                     + lines_of("plugin code", code_lines, s)
                      + lines_of("published", published_lines, d["folder"], s)
                      + lines_of("passphrase copy", passphrase_line, d["folder"], s)
                      + lines_of("encryption", encryption_line, d["folder"], s)):

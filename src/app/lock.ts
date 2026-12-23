@@ -74,6 +74,11 @@ export class LockScreen {
 		return focused;
 	}
 
+	/** Whether a window of this vault is the one in front now; the status report says it (machine.ts). */
+	focusedNow(): boolean {
+		return this.anyWindowFocused();
+	}
+
 	private checkIdle(): void {
 		// The private folder's safety net (the vault events are the quick road); a no-op while locked.
 		this.owner.ensurePrivateFolder();

@@ -7,6 +7,7 @@ import { PrivateFolder } from "../shared/privateFolder";
 import type { VLBSettings } from "../shared/settings";
 import { Backup } from "./backup";
 import { LockScreen } from "./lock";
+import { watchFocus } from "./machine";
 import { PassphraseModal } from "./passphrase";
 import { renderSettings } from "./settingsTab";
 import { maximizeOnce } from "./window";
@@ -77,6 +78,9 @@ export class VaultLockApp extends Component implements App {
 		if (this.lockScreen.hasPass && __VLB_FAULT__ !== "never-lock") await this.lockScreen.lock();
 		if (this.stopping) return;
 		this.lockScreen.install();
+		// Which vaults this machine has, and which window is in front: reported with every
+		// status (machine.ts). Registered on this Component, so unloading removes it.
+		watchFocus(this);
 		// The private folder deleted or renamed away while unlocked comes back within seconds. The
 		// events of the lock's own rename are no exception to make: the check finds the vault locked.
 		const gone = (p: string) => {
