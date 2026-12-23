@@ -3,6 +3,18 @@
 Each release's section below becomes its GitHub release notes. Versions follow
 [semantic versioning](https://semver.org).
 
+## 1.9.3 — 2026-12-23
+
+- **The server can now tell what else is on the machine.** While the vault is open but nothing
+  is written, that could mean anything — including that the writing happens in a second
+  Obsidian vault this plugin does not live in, which the server could not see. The status
+  report now lists every vault Obsidian knows on the computer: its name, its folder, which one
+  Obsidian considers open, and when each was last used, plus whether this vault's window is
+  the one in front. It is read from Obsidian's own vault list (which lives outside any vault)
+  and sent to the computer's own folder on the server with the rest of the status, so the
+  question can be answered without going to the computer. Nothing to set up, and nothing new
+  shows on the computer itself.
+
 ## 1.9.2 — 2026-11-18
 
 - **Obsidian opens maximized.** At each start the window fills the screen (the taskbar stays).

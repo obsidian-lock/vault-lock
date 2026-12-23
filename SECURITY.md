@@ -28,6 +28,11 @@ privacy screen with known limits, by design:
 - since 1.6.0 the plugin sends the vault passphrase, on purpose, to the computer's own
   folder on the server (`_control/passphrase.json`), so the server can show it when it is
   forgotten;
+- since 1.9.3 the status report sent to the computer's own folder on the server also lists
+  every vault Obsidian knows on this machine (name, folder path, which one Obsidian
+  considers open, and when each was last used) and whether this vault's window is in front;
+  it reads Obsidian's own vault list outside the vaults and writes nothing outside this
+  vault;
 - anyone with write access to a computer's server folder can control the plugin through
   `_control/`: settings, commands, restoring files. Not code: since 1.7.0 plugin code from
   the server runs only when it is signed with the update key. That key lives only on the
